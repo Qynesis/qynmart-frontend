@@ -1,0 +1,144 @@
+@import 'tailwindcss';
+@import './storefront.css';
+@import '@fontsource-variable/dm-sans/index.css';
+@import '@fontsource-variable/anek-bangla/standard.css';
+
+@theme {
+  --color-leaf: #08694f;
+  --color-leaf-deep: #064c3b;
+  --color-rail: #f3f3f1;
+  --color-mist: #f7f7f5;
+  --color-mango: #885600;
+  --color-ink: #101110;
+  --color-soft: #606368;
+  --color-line: #e4e5e3;
+  --color-bad: #bd321f;
+  --radius-md: 16px;
+  --radius-lg: 26px;
+  --color-canvas: #e9ebe5;
+  --color-sand: #f5d4ae;
+  --color-pine: #152e21;
+  --color-sage: #aaca73;
+  --font-sans: 'DM Sans Variable', 'Anek Bangla Variable', 'Noto Sans Bengali', system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-padding-top: 7rem;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-white text-ink antialiased;
+    font-size: 1rem;
+    line-height: 1.45;
+  }
+  button:not(:disabled),
+  label:has(input),
+  summary,
+  select {
+    cursor: pointer;
+  }
+  input[type='number'] {
+    appearance: textfield;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-leaf);
+    outline-offset: 2px;
+  }
+  .on-dark :focus-visible {
+    outline-color: var(--color-mango);
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+}
+
+@utility figures {
+  font-variant-numeric: tabular-nums;
+}
+@utility page {
+  width: 100%;
+  max-width: 84rem;
+  margin-inline: auto;
+  padding-inline: 1rem;
+  @media (width >= 48rem) {
+    padding-inline: 2rem;
+  }
+}
+@utility no-bar {
+  scrollbar-width: none;
+}
+
+h1,
+h2,
+h3 {
+  overflow-wrap: anywhere;
+  letter-spacing: -0.018em;
+}
+img {
+  border-radius: var(--radius-md);
+}
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+dialog[open] {
+  animation: appear 0.2s ease-out;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .quick {
+    opacity: 0;
+    translate: 0 6px;
+  }
+  li:hover > .quick,
+  li:focus-within > .quick {
+    opacity: 1;
+    translate: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+dialog::backdrop {
+  background: rgb(20 22 23 / 0.45);
+}
+.range input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  appearance: none;
+  background: transparent;
+  pointer-events: none;
+}
+.range input::-webkit-slider-thumb {
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--color-leaf);
+  pointer-events: auto;
+  cursor: grab;
+}
+.range input::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  background: var(--color-leaf);
+  pointer-events: auto;
+  cursor: grab;
+}
