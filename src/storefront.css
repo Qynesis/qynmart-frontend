@@ -8,22 +8,25 @@
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  color: var(--color-ink);
-  font-size: 28px;
-  letter-spacing: -1.6px;
-  font-weight: 800;
+  min-height: 44px;
+  width: 164px;
 }
-.brand span {
-  display: grid;
-  place-items: center;
-  width: 37px;
-  height: 37px;
-  font-size: 24px;
-  color: white;
-  background: var(--color-pine);
-  border-radius: 50% 50% 12px 50%;
-  letter-spacing: -1px;
+.brand img {
+  width: 100%;
+  height: auto;
+  border-radius: 0;
+}
+.site-head .brand {
+  height: 44px;
+  overflow: hidden;
+  justify-content: flex-end;
+}
+.site-head .brand img {
+  /* The wordmark occupies the rightmost 73% of the full logo. */
+  flex: none;
+  max-width: none;
+  width: 136%;
+  transform: translateY(-9%);
 }
 .site-head nav {
   gap: 4px;
@@ -58,23 +61,32 @@
 @media (width<48rem) {
   .dock {
     display: flex;
-    gap: 5px;
+    gap: 1px;
+    width: min(322px, calc(100% - 24px));
   }
 }
 .dock a {
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  width: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  flex: 1 0 44px;
+  border-radius: 24px;
   height: 44px;
+}
+.dock a[href='/categories'] {
+  flex-basis: 68px;
+}
+.dock-label {
+  font-size: clamp(10px, 2.8vw, 11px);
+  font-weight: 650;
+  line-height: 1;
 }
 .dock .selected,
 .save-heart[aria-pressed='true'] {
   background: var(--color-ink);
   color: white;
-}
-.dock .selected svg {
-  fill: currentColor;
 }
 .bento {
   display: grid;
@@ -480,12 +492,7 @@
     padding-block: 8px 10px;
   }
   .brand {
-    font-size: 25px;
-  }
-  .brand span {
-    height: 32px;
-    width: 32px;
-    font-size: 20px;
+    width: min(40vw, 140px);
   }
   .site-head form {
     height: 44px;

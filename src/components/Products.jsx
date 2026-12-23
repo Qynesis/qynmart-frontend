@@ -27,7 +27,7 @@ export function PriceLabel({ price, regular, big, tight }) {
   )
 }
 
-export function SaveButton({ id, title, className = '' }) {
+export function SaveButton({ id, title, className = '', icon: Icon = Heart }) {
   const saved = useShop().saved.includes(id)
   function save() {
     toggleSaved(id)
@@ -41,7 +41,7 @@ export function SaveButton({ id, title, className = '' }) {
       aria-label={`Save ${title}`}
       className={`save-heart grid size-11 place-items-center rounded-full transition active:scale-90 ${className}`}
     >
-      <Heart className={`size-5 ${saved ? 'fill-white text-white' : ''}`} />
+      <Icon className={`size-5 ${saved ? 'fill-white text-white' : ''}`} />
     </button>
   )
 }
@@ -131,7 +131,7 @@ function ProductCell({ product: p, row }) {
 
 export function ProductGrid({ products, className = 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4' }) {
   return (
-    <ul className={`grid gap-x-3 gap-y-7 md:gap-x-6 md:gap-y-10 *:[container-type:inline-size] ${className}`}>
+    <ul className={`grid gap-x-3 gap-y-13 md:gap-x-6 md:gap-y-10 *:[container-type:inline-size] ${className}`}>
       {products.map((p) => (
         <ProductCell key={p.id} product={p} />
       ))}

@@ -22,6 +22,8 @@ const initial = () => ({
   products: PRODUCTS,
   stores: STORES,
   cart: [],
+  reels: [],
+  reelActivity: {},
   district: 'Dhaka',
   recent: [],
   saved: [],
@@ -242,4 +244,120 @@ export function bookBanner(banner, days, method) {
 export const setRate = (categoryId, bp) => set({ rates: { ...state.rates, [categoryId]: bp } })
 export const setPrices = (prices) => set({ prices: { ...state.prices, ...prices } })
 export const reviewBanner = (id, ok) => set({ banners: state.banners.map((b) => (b.id === id ? { ...b, status: ok ? 'live' : 'refused' } : b)) })
-export const startOver = () => set(initial())
+export const startOver = () => {
+  if (state.reels.length) videoTransaction('readwrite', store => store.clear()).catch(() => {})
+  set(initial())
+}
+
+const demos = [
+  ['p19', 3182, 287, 'Is the shade metal?', 'Yes, it has a curved metal shade.', 'That warm light would look so good on my desk.'],
+  ['p09', 9140, 762, 'Does it come with a blouse piece?', 'Yes, an unstitched one.', 'Such a pretty shade of rose!'],
+  ['p01', 6372, 514, 'How do these fit?', 'True to size. For wide feet we suggest going up half a size.', 'Love the all-black sole.'],
+  ['p08', 4803, 396, 'What fabric is this?', 'Handloom cotton with a hand-stitched placket.', 'Saving this for Eid.'],
+].map(([productId, views, loves, question, answer, note]) => ({
+  id: 'demo-' + productId, productId, src: '/reels/' + productId + '.mp4',
+  views, loves, comments: [
+    { id: 'question', name: 'Nabila', text: question, loves: 7 },
+    { id: 'answer', parent: 'question', seller: true, text: answer, loves: 3 },
+    { id: 'note', name: 'Rafi', text: note, loves: 11 },
+  ],
+}))
+
+function updateActivity(id, patch) {
+  set({ reelActivity: { ...state.reelActivity, [id]: { ...state.reelActivity[id], ...patch } } })
+}
+
+export function countView(id) {
+  updateActivity(id, { views: (state.reelActivity[id]?.views || 0) + 1 })
+}
+
+export function toggleLove(id, target = 'reel') {
+  const hearts = state.reelActivity[id]?.hearts || {}
+  updateActivity(id, { hearts: { ...hearts, [target]: !hearts[target] } })
+}
+
+export function addComment(id, text, parent) {
+  if (!text.trim()) return
+  const comments = state.reelActivity[id]?.comments || []
+  const comment = { id: 'post-' + comments.length, name: 'You', text: text.trim(), parent }
+  updateActivity(id, { comments: [...comments, comment] })
+}
+export const reelFeed = s => [...s.reels,...demos].flatMap(reel=>{
+  const product=productOf(s,reel.productId)
+  if(product?.status!=='live'||(reel.store && reel.store!==product.store))return []
+  const activity = s.reelActivity[reel.id] || {}
+  return [{
+    ...reel, product, shop: storeOf(s,product.store),
+    views: (reel.views || 0) + (activity.views || 0),
+    hearts: activity.hearts || {},
+    comments: [...(reel.comments || []), ...(activity.comments || [])],
+  }]
+})
+
+// Video files exceed the localStorage budget. Keep only their IDs in the shop snapshot.
+function videoTransaction(mode, action){
+  return new Promise((resolve,reject)=>{
+    const open=indexedDB.open('qynmart-video',1)
+    open.onupgradeneeded=()=>open.result.createObjectStore('clips')
+    open.onerror=()=>reject(open.error)
+    open.onsuccess=()=>{
+      const db=open.result
+      const tx=db.transaction('clips',mode)
+      const request=action(tx.objectStore('clips'))
+      tx.oncomplete=()=>resolve(request.result)
+      tx.onabort=()=>reject(tx.error)
+      db.close()
+    }
+  })
+}
+
+export const readClip=id=>videoTransaction('readonly',store=>store.get(id))
+
+export function checkClip(file){
+  return new Promise((resolve,reject)=>{
+    if(!file?.type.startsWith('video/'))return reject(new Error('Choose a video file.'))
+    const video=document.createElement('video')
+    const url=URL.createObjectURL(file)
+    const finish=(error)=>{
+      clearTimeout(timer)
+      video.onloadeddata=null
+      video.onerror=null
+      video.removeAttribute('src')
+      video.load()
+      URL.revokeObjectURL(url)
+      if(error)reject(new Error(error))
+      else resolve()
+    }
+    const timer=setTimeout(()=>finish('Could not read this video. Try another clip.'),15000)
+    video.onloadeddata=()=>{
+      const seconds=video.duration
+      if(!video.videoWidth||!Number.isFinite(seconds)||seconds<=0)finish('Choose a playable video with a known duration.')
+      else if(seconds>30)finish('This reel is over 30 seconds. Trim it before uploading.')
+      else finish()
+    }
+    video.onerror=()=>finish('This browser cannot play the file. Try an MP4 video.')
+    video.preload='auto'
+    video.src=url
+  })
+}
+
+export async function publishReel(productId,file){
+  const store=state.sellerStore
+  await checkClip(file)
+  const id='reel-'+Date.now().toString(36)+'-'+crypto.getRandomValues(new Uint32Array(1))[0].toString(36)
+  await videoTransaction('readwrite',clips=>clips.put(file,id))
+  const product=productOf(state,productId)
+  if(!store||store!==state.sellerStore||product?.store!==store||product.status!=='live'){
+    await videoTransaction('readwrite',clips=>clips.delete(id))
+    throw new Error('Choose a live product from your shop.')
+  }
+  set({reels:[{id,productId,store},...state.reels]})
+}
+
+export async function removeReel(id){
+  if(!state.reels.some(r=>r.id===id && r.store===state.sellerStore))return
+  await videoTransaction('readwrite',clips=>clips.delete(id))
+  const reelActivity = { ...state.reelActivity }
+  delete reelActivity[id]
+  set({reels:state.reels.filter(r=>r.id!==id), reelActivity})
+}

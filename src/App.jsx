@@ -9,6 +9,7 @@ import NotFound from './pages/NotFound'
 import ProductPage from './pages/Product'
 
 // Shoppers never download the selling side
+const Reels = lazy(() => import('./pages/Reels'))
 const Sell = lazy(() => import('./pages/Sell'))
 const Authorize = lazy(() => import('./pages/Authorize'))
 const Admin = lazy(() => import('./pages/Admin'))
@@ -38,6 +39,7 @@ const router = createBrowserRouter(
         <Route index element={<Home />} />
         <Route path="c/:slug" element={<CategoryPage />} />
         <Route path="search" element={<SearchPage />} />
+        <Route path="reels" element={<Reels />} />
         <Route path="offers" element={<OffersPage />} />
         <Route path="categories" element={<CategoriesPage />} />
         <Route path="p/:id" element={<ProductPage />} />

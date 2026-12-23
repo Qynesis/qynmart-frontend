@@ -1,15 +1,16 @@
 import Select from './Select'
-import { Heart, House, LayoutGrid, Package, MapPin, Search, ShoppingBag, Store } from 'lucide-react'
+import Support from './Support'
+import { Clapperboard, Heart, House, LayoutGrid, MessageCircle, Package, MapPin, Search, ShoppingBag, Store } from 'lucide-react'
 import { SearchBox } from './SearchBox'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Link, NavLink, Outlet, useLocation, useSearchParams } from 'react-router'
 import { DISTRICTS } from '../lib/seed'
 import { cartCount, setDistrict, toggleSaved, useShop } from '../lib/shop'
 
-export function Logo({ className = 'text-leaf' }) {
+export function Logo() {
   return (
-    <Link to="/" className={`brand ${className}`} aria-label="QynMart home">
-      <span>Q</span>QynMart
+    <Link to="/" className="brand" aria-label="QynMart home">
+      <img src="/qynmart.webp" alt="QynMart" width="624" height="164" />
     </Link>
   )
 }
@@ -35,7 +36,7 @@ function Count({ n }) {
 
 const headerLink = 'flex min-h-11 min-w-11 justify-center items-center gap-2 rounded-md px-2 xl:px-3 hover:bg-rail'
 
-function Header() {
+function Header({ onSupport }) {
   const s = useShop()
   const { pathname } = useLocation()
   const [params] = useSearchParams()
@@ -70,6 +71,14 @@ function Header() {
           className={`order-last w-full md:order-none md:w-auto md:flex-1 ${product && !searching ? 'max-md:hidden' : ''}`}
         />
         <nav className="ml-auto flex items-center" aria-label="Your account">
+          <button
+            aria-label="Open support chat"
+            aria-haspopup="dialog"
+            className="grid size-11 place-items-center md:hidden"
+            onClick={onSupport}
+          >
+            <MessageCircle size={20} />
+          </button>
           {product && (
             <button
               aria-label="Toggle search"
@@ -80,13 +89,25 @@ function Header() {
               <Search size={20} />
             </button>
           )}
-          <Link to={s.sellerStore ? '/seller' : '/sell'} className={headerLink + (product ? ' max-md:hidden' : '')}>
+          <NavLink
+            to="/reels"
+            aria-label="Reels"
+            className={headerLink + ' hidden md:flex aria-[current=page]:bg-white'}
+          >
+            <Clapperboard size={20} />
+            <span className="hidden lg:inline">Reels</span>
+          </NavLink>
+          <Link
+            to={s.sellerStore ? '/seller' : '/sell'}
+            aria-label={s.sellerStore ? 'My shop' : 'Sell'}
+            className={headerLink + ' shop-entry' + (product ? ' max-md:hidden' : '')}
+          >
             <Store className="size-5" aria-hidden />
             <span>{s.sellerStore ? 'My shop' : 'Sell'}</span>
           </Link>
-          <Link to="/orders" className={`${headerLink} hidden md:flex`}>
+          <Link to="/orders" aria-label="Orders" className={headerLink + ' orders-link'}>
             <Package className="size-5" aria-hidden />
-            Orders
+            <span className="hidden lg:inline">Orders</span>
           </Link>
           <Link aria-label="Saved" to="/saved" className={`${headerLink} gap-3 max-md:hidden`}>
             <span className="relative">
@@ -113,19 +134,25 @@ function TabBar() {
   const tabs = [
     { to: '/', label: 'Home', icon: House },
     { to: '/categories', label: 'Categories', icon: LayoutGrid },
+    { to: '/reels', label: 'Reels', icon: Clapperboard },
     { to: '/saved', label: 'Saved', icon: Heart },
-    { to: '/orders', label: 'Orders', icon: Package },
     { to: '/cart', label: 'Bag', icon: ShoppingBag, n: count },
   ]
   return (
     <nav className="dock md:hidden" aria-label="Main">
       {tabs.map(({ to, label, icon: Icon, n }) => (
-        <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => (isActive ? 'selected' : '')}>
+        <NavLink
+          key={to}
+          to={to}
+          aria-label={label}
+          end={to === '/'}
+          className={({ isActive }) => (isActive ? 'selected' : '')}
+        >
           <span className="relative">
             <Icon className="size-5.5" aria-hidden />
             <Count n={n} />
           </span>
-          <span className="sr-only">{label}</span>
+          <span className="dock-label">{label}</span>
         </NavLink>
       ))}
     </nav>
@@ -217,17 +244,19 @@ export function Feedback() {
 }
 
 export default function Layout() {
+  const support = useRef(null)
   return (
     <div className="market flex min-h-dvh flex-col pb-24 md:pb-0">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3">
         Skip to content
       </a>
-      <Header />
+      <Header onSupport={() => support.current.showModal()} />
       <main id="main" className="flex-1">
         <Outlet />
       </main>
       <Footer />
       <TabBar />
+      <Support dialog={support} />
     </div>
   )
 }

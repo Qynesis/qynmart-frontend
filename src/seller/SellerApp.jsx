@@ -1,4 +1,5 @@
-import { ArrowRight, Banknote, House, LogOut, Megaphone, Package, Settings, Tags } from 'lucide-react'
+import SellerReels from "./SellerReels"
+import { Clapperboard, ArrowRight, Banknote, House, LogOut, Megaphone, Package, Settings, Tags } from 'lucide-react'
 import { useState } from 'react'
 import { Link, Navigate, NavLink, Route, Routes, useNavigate } from 'react-router'
 import { Logo } from '../components/Layout'
@@ -14,6 +15,7 @@ const PAGES = [
   { to: '/seller', label: 'Today', icon: House, end: true },
   { to: '/seller/orders', label: 'Orders', icon: Package },
   { to: '/seller/products', label: 'Products', icon: Tags },
+  { to: '/seller/reels', label: 'Reels', icon: Clapperboard },
   { to: '/seller/promote', label: 'Promote', icon: Megaphone },
   { to: '/seller/money', label: 'Money', icon: Banknote },
   { to: '/seller/settings', label: 'Settings', icon: Settings },
@@ -53,6 +55,7 @@ export default function SellerApp() {
             <Route path="products" element={<SellerProducts store={store} />} />
             <Route path="products/new" element={<ProductForm store={store} />} />
             <Route path="products/:id" element={<ProductForm store={store} />} />
+            <Route path="reels" element={<SellerReels key={store.id} store={store} />} />
             <Route path="promote" element={<Promote store={store} />} />
             <Route path="money" element={<Money store={store} />} />
             <Route path="settings" element={<StoreSettings key={store.id} store={store} />} />

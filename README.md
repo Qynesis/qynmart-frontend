@@ -46,6 +46,17 @@ banner sits alongside deals and an intentionally non-scannable app QR placeholde
 Category pills filter the first product grid. Selected seed photos use SVG clipping paths
 in `src/components/frames.js` to float over the cards. Other photos keep their backgrounds.
 The storefront layout and colours are in `src/storefront.css` and `src/index.css`.
+
+## Product reels and support
+
+At `/reels`, swipe vertically or use the arrows to browse videos. Order now opens the
+linked product. The four silent demo clips use photos credited in
+`public/products/CREDITS.md` for p19, p09, p01 and p08, including their second views.
+
+Open the example shop at `/sell` and go to `/seller/reels` to publish a video of
+up to 30 seconds for a live product. This preview stores the video in IndexedDB
+and its reference in the local shop snapshot. Uploads stay in this browser.
+The support chat uses local automated replies and links. It does not send messages to staff.
 Paid places always say "Sponsored", with at most two promoted products in the default list order.
 The first entry in each product's `photos` array is its cover. See the
 [photo credits](public/products/CREDITS.md) for sources and licences.
