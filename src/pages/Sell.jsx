@@ -1,9 +1,12 @@
 import Select from '../components/Select'
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { ArrowLeft, ArrowUpRight, BadgeCheck, Camera, ChevronDown, PackageCheck, Store, Wallet } from 'lucide-react'
+import CategoryIcon from '../components/CategoryIcon'
+import Showcase from '../components/Showcase'
+import { Link, useNavigate } from 'react-router'
 import { Button, Field, Row } from '../components/ui'
 import { percent, PHONE, taka } from '../lib/format'
-import { CATEGORIES, PAYMENT_FEE_BP, TOPS } from '../lib/seed'
+import { CATEGORIES, PAYMENT_FEE_BP, PRODUCTS, TOPS } from '../lib/seed'
 import { earnings, openStore, sellAs, useShop } from '../lib/shop'
 
 /** What a sale leaves, worked out as you type: the question every shop asks first */
@@ -29,8 +32,7 @@ function Calculator() {
   )
 }
 
-export default function Sell() {
-  const s = useShop()
+function Register() {
   const navigate = useNavigate()
   const [errors, setErrors] = useState({})
   const open = (e) => {
@@ -48,32 +50,109 @@ export default function Sell() {
     navigate('/seller')
   }
   return (
+      <section className="page my-8">
+        <form onSubmit={open} noValidate className="mx-auto max-w-xl space-y-5 rounded-lg bg-white p-6 md:p-10">
+          <Link to="/sell" className="inline-flex items-center gap-2 text-leaf"><ArrowLeft size={16} /> Seller guide</Link>
+          <h1 className="font-semibold text-4xl">Open your shop</h1>
+          <Field label="Shop name" error={errors.name}>{(f) => <input {...f} name="name" autoComplete="organization" />}</Field>
+          <Field label="Where it is" error={errors.area} hint="Customers see this, e.g. Mirpur 10, Dhaka.">{(f) => <input {...f} name="area" />}</Field>
+          <Field label="Mobile number" error={errors.phone} hint="For orders and payouts. Not shown to customers.">{(f) => <input {...f} name="phone" type="tel" inputMode="numeric" autoComplete="tel-national" />}</Field>
+          <Button type="submit" size="lg" className="w-full">Open my shop</Button>
+          <Button look="quiet" className="w-full" onClick={() => { sellAs('meghna'); navigate('/seller') }}>Try an example shop</Button>
+        </form>
+      </section>
+  )
+}
+
+const rules = [
+  [Store, 'Open a shop for free', 'Use your shop name, area and a working mobile number. Registration and product listings are free.'],
+  [Camera, 'Show the actual product', 'Use clear photos and describe the size, materials and price. Product reels can be up to 30 seconds long.'],
+  [PackageCheck, 'Keep stock up to date', 'List quantities you can supply. Check each order and pack the correct size and colour for delivery.'],
+  [Wallet, 'Plan for selling fees', 'Each sale includes a category commission and a ' + percent(PAYMENT_FEE_BP) + ' payment fee. Estimate your payout below.'],
+]
+
+function RateGroup({ top, rates }) {
+  const categories = CATEGORIES.filter(c => c.top === top.name)
+  const values = categories.map(c => rates[c.id] ?? c.commissionBp)
+  const low = Math.min(...values)
+  const high = Math.max(...values)
+  return (
+    <details className="rate-group">
+      <summary>
+        <span className="rate-icon"><CategoryIcon slug={top.slug} size={19} /></span>
+        {top.name}
+        <span className="rate-range figures">
+          {low === high ? percent(low) : percent(low) + '–' + percent(high)}
+        </span>
+        <ChevronDown size={18} aria-hidden />
+      </summary>
+      <dl>
+        {categories.map((category, i) => (
+          <div key={category.id}>
+            <dt>{category.name}</dt>
+            <dd className="figures">{percent(values[i])}</dd>
+          </div>
+        ))}
+      </dl>
+    </details>
+  )
+}
+
+export default function Sell({ register }) {
+  const s = useShop()
+  if (register) return <Register />
+  return (
     <>
-      <section className="bg-mist">
-        <div className="page grid items-center gap-10 py-12 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:py-20">
+      <section className="page">
+        <div className="merchant-banner">
           <div>
-            <h1 className="font-semibold text-5xl md:text-7xl">Your shop, open to the whole country</h1>
-            <p className="mt-5 max-w-lg text-lg text-soft">Opening a shop and listing products is free. QynMart takes a commission only when something sells.</p>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <Button size="lg" onClick={() => document.getElementById('open-shop').scrollIntoView({ behavior: 'smooth' })}>Open a free shop</Button>
-              <Button size="lg" look="plain" onClick={() => { sellAs('meghna'); navigate('/seller') }}>Try it with an example shop</Button>
+            <p className="flex items-center gap-2 text-sm font-semibold"><Store size={18} /> Sell on QynMart</p>
+            <h1>Take your shop online.</h1>
+            <p className="max-w-md text-white/85">Reach shoppers across Bangladesh with your own storefront, product listings and short reels.</p>
+            <Button look="plain" className="mt-6" to={s.sellerStore ? '/seller' : '/sell/register'}>
+              {s.sellerStore ? 'Manage my shop' : 'Become a seller'} <ArrowUpRight size={19} />
+            </Button>
+          </div>
+          <div className="merchant-art" aria-hidden="true">
+            <div className="shop-window">
+              <Showcase product={PRODUCTS.find(p => p.id === 'p31')} eager />
             </div>
+          </div>
+        </div>
+        <h2 className="mt-9 mb-5 text-3xl font-semibold">Before you start selling</h2>
+        <div className="grid gap-4 md:grid-cols-2">
+          {rules.map(([Icon, title, text]) => (
+            <div className="flex gap-4 rounded-lg bg-white p-5 md:p-7" key={title}>
+              <span className="grid size-11 shrink-0 place-items-center rounded-full bg-canvas text-leaf"><Icon size={21} /></span>
+              <div>
+                <h3 className="text-xl font-semibold">{title}</h3>
+                <p className="mt-1 max-w-lg text-soft">{text}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section id="fees" className="page mt-12">
+        <div className="mb-10 grid items-center gap-6 lg:grid-cols-2">
+          <div>
+            <h2 className="text-4xl font-semibold">Commission by category</h2>
+            <p className="mt-3 max-w-md text-soft">Choose a category and enter a selling price to see how much you keep after fees.</p>
+            <p className="mt-5 flex max-w-md items-start gap-2 text-leaf"><BadgeCheck className="shrink-0" />Beauty and health products need approval before they appear in the shop.</p>
           </div>
           <Calculator />
         </div>
-        <div className="h-6" />
-      </section>
-
-      <section id="fees" className="page mt-16">
-        <h2 className="font-semibold text-4xl">Commission by category</h2>
-        <p className="mt-2 max-w-xl text-soft">Lower where margins are thin, like phones and groceries. The payment fee is {percent(PAYMENT_FEE_BP)} everywhere.</p>
-        <div className="mt-6 gap-x-12 sm:columns-2 lg:columns-3">
-          {TOPS.map((t) => (
-            <section key={t.slug} className="mb-7 break-inside-avoid">
-              <h3 className="border-b border-leaf pb-1 font-semibold">{t.name}</h3>
-              <dl>{CATEGORIES.filter((c) => c.top === t.name).map((c) => <div key={c.id} className="flex justify-between border-b border-line py-1.5"><dt>{c.name}</dt><dd className="figures font-semibold">{percent(s.rates[c.id])}</dd></div>)}</dl>
-            </section>
-          ))}
+        <div className="rate-panel">
+          <div className="rate-heading">
+            <h3>Commission rates</h3>
+            <span>Excludes the {percent(PAYMENT_FEE_BP)} payment fee</span>
+          </div>
+          <div className="rate-columns">
+            {[TOPS.slice(0, 4), TOPS.slice(4)].map(group => (
+              <div key={group[0].slug}>
+                {group.map(top => <RateGroup key={top.slug} top={top} rates={s.rates} />)}
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -88,15 +167,6 @@ export default function Sell() {
         </div>
       </section>
 
-      <section id="open-shop" className="page mt-16">
-        <form onSubmit={open} noValidate className="max-w-xl space-y-4">
-          <h2 className="font-semibold text-4xl">Open your shop</h2>
-          <Field label="Shop name" error={errors.name}>{(f) => <input {...f} name="name" autoComplete="organization" />}</Field>
-          <Field label="Where it is" error={errors.area} hint="Customers see this, e.g. Mirpur 10, Dhaka.">{(f) => <input {...f} name="area" />}</Field>
-          <Field label="Mobile number" error={errors.phone} hint="For orders and payouts. Not shown to customers.">{(f) => <input {...f} name="phone" type="tel" inputMode="numeric" autoComplete="tel-national" />}</Field>
-          <Button type="submit" size="lg">Open my shop</Button>
-        </form>
-      </section>
     </>
   )
 }

@@ -1,19 +1,17 @@
+import CategoryNav from './CategoryNav'
+import LoginDialog from './Profile'
 import Select from './Select'
+import Footer from './Footer'
 import Support from './Support'
-import { Clapperboard, Heart, House, LayoutGrid, MessageCircle, Package, MapPin, Search, ShoppingBag, Store } from 'lucide-react'
+import { Clapperboard, Coins, Heart, House, LayoutGrid, Headset, UserRound, Package, MapPin, Search, ShoppingBag, Store } from 'lucide-react'
 import { SearchBox } from './SearchBox'
 import { useState, useEffect, useRef } from 'react'
-import { Link, NavLink, Outlet, useLocation, useSearchParams } from 'react-router'
+import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { DISTRICTS } from '../lib/seed'
 import { cartCount, setDistrict, toggleSaved, useShop } from '../lib/shop'
 
-export function Logo() {
-  return (
-    <Link to="/" className="brand" aria-label="QynMart home">
-      <img src="/qynmart.webp" alt="QynMart" width="624" height="164" />
-    </Link>
-  )
-}
+import Logo from './Logo'
+export { Logo }
 
 /** A new page starts at its top */
 export function ScrollToTop() {
@@ -36,7 +34,43 @@ function Count({ n }) {
 
 const headerLink = 'flex min-h-11 min-w-11 justify-center items-center gap-2 rounded-md px-2 xl:px-3 hover:bg-rail'
 
-function Header({ onSupport }) {
+function TopBar({ onSupport }) {
+  const s = useShop()
+  return (
+    <div className="page utility-wrap">
+      <nav className="utility-bar" aria-label="Shopping services">
+        <Select
+          aria-label="Set Delivery Location"
+          value={s.district}
+          onChange={(e) => setDistrict(e.target.value)}
+          className="location-select"
+          placeholder="Search districts"
+          prefix={
+            <>
+              <MapPin size={16} />
+              <span className="address-label">Set Delivery Location</span>
+            </>
+          }
+        >
+          {DISTRICTS.map((d) => (
+            <option key={d}>{d}</option>
+          ))}
+        </Select>
+        <button onClick={onSupport} aria-label="24/7 Customer Care" aria-haspopup="dialog">
+          <Headset /><span>24/7 Customer Care</span>
+        </button>
+        <Link to="/orders" aria-label="Track My Orders">
+          <Package /><span>Track My Orders</span>
+        </Link>
+        <Link to={s.sellerStore ? '/seller' : '/sell'} aria-label={s.sellerStore ? 'My shop' : 'Become A Seller'}>
+          <Store /><span>{s.sellerStore ? 'My shop' : 'Become A Seller'}</span>
+        </Link>
+      </nav>
+    </div>
+  )
+}
+
+function Header({ onProfile }) {
   const s = useShop()
   const { pathname } = useLocation()
   const [params] = useSearchParams()
@@ -48,37 +82,12 @@ function Header({ onSupport }) {
     <header className="site-head sticky top-0 z-30">
       <div className="page flex flex-wrap items-center gap-x-4 gap-y-2 pt-2 pb-3 lg:gap-x-8 md:py-4">
         <Logo />
-        <Select
-          aria-label="Delivery district"
-          value={s.district}
-          onChange={(e) => setDistrict(e.target.value)}
-          className="location-select"
-          placeholder="Search districts"
-          prefix={
-            <>
-              <MapPin size={20} />
-              <span className="address-label">Deliver to</span>
-            </>
-          }
-        >
-          {DISTRICTS.map((d) => (
-            <option key={d}>{d}</option>
-          ))}
-        </Select>
         <SearchBox
           key={pathname + q}
           initial={q}
           className={`order-last w-full md:order-none md:w-auto md:flex-1 ${product && !searching ? 'max-md:hidden' : ''}`}
         />
         <nav className="ml-auto flex items-center" aria-label="Your account">
-          <button
-            aria-label="Open support chat"
-            aria-haspopup="dialog"
-            className="grid size-11 place-items-center md:hidden"
-            onClick={onSupport}
-          >
-            <MessageCircle size={20} />
-          </button>
           {product && (
             <button
               aria-label="Toggle search"
@@ -89,6 +98,10 @@ function Header({ onSupport }) {
               <Search size={20} />
             </button>
           )}
+          <NavLink to="/coins" aria-label="Coin" className={headerLink + ' coin-link aria-[current=page]:bg-white'}>
+            <Coins size={21} />
+            <span className="hidden lg:inline">Coin</span>
+          </NavLink>
           <NavLink
             to="/reels"
             aria-label="Reels"
@@ -97,18 +110,6 @@ function Header({ onSupport }) {
             <Clapperboard size={20} />
             <span className="hidden lg:inline">Reels</span>
           </NavLink>
-          <Link
-            to={s.sellerStore ? '/seller' : '/sell'}
-            aria-label={s.sellerStore ? 'My shop' : 'Sell'}
-            className={headerLink + ' shop-entry' + (product ? ' max-md:hidden' : '')}
-          >
-            <Store className="size-5" aria-hidden />
-            <span>{s.sellerStore ? 'My shop' : 'Sell'}</span>
-          </Link>
-          <Link to="/orders" aria-label="Orders" className={headerLink + ' orders-link'}>
-            <Package className="size-5" aria-hidden />
-            <span className="hidden lg:inline">Orders</span>
-          </Link>
           <Link aria-label="Saved" to="/saved" className={`${headerLink} gap-3 max-md:hidden`}>
             <span className="relative">
               <Heart className="size-5" aria-hidden />
@@ -116,6 +117,17 @@ function Header({ onSupport }) {
             </span>
             <span className="hidden xl:inline">Saved</span>
           </Link>
+          {s.profile ? (
+            <NavLink to="/profile" aria-label="Profile" className={headerLink + ' profile-trigger aria-[current=page]:bg-white'}>
+              <span className="profile-initial">{s.profile.name[0].toUpperCase()}</span>
+              <span className="hidden lg:inline">Profile</span>
+            </NavLink>
+          ) : (
+            <button className={headerLink + ' profile-trigger'} onClick={onProfile} aria-label="Profile" aria-haspopup="dialog">
+              <UserRound size={21} />
+              <span className="hidden lg:inline">Profile</span>
+            </button>
+          )}
           <Link aria-label="Bag" to="/cart" className={`${headerLink} bag-link`}>
             <span className="relative">
               <ShoppingBag className="size-5" aria-hidden />
@@ -156,46 +168,6 @@ function TabBar() {
         </NavLink>
       ))}
     </nav>
-  )
-}
-
-function Footer() {
-  const link = 'inline-flex min-h-11 items-center hover:underline'
-  return (
-    <footer className="mt-16 bg-mist">
-      <div className="page grid gap-10 py-12 sm:grid-cols-3">
-        <div className="max-w-xs">
-          <Logo />
-          <p className="mt-4 text-soft">
-            Products from real shops in Bangladesh, delivered to your door. Pay when it arrives.
-          </p>
-        </div>
-        <nav aria-label="Shopping" className="flex flex-col">
-          <h2 className="mb-1 font-semibold">Shopping</h2>
-          <Link to="/categories" className={link}>
-            All categories
-          </Link>
-          <Link to="/offers" className={link}>
-            Offers
-          </Link>
-          <Link to="/orders" className={link}>
-            Track an order
-          </Link>
-        </nav>
-        <nav aria-label="Selling" className="flex flex-col">
-          <h2 className="mb-1 font-semibold">Selling</h2>
-          <Link to="/sell" className={link}>
-            Open a free shop
-          </Link>
-          <Link to="/sell#fees" className={link}>
-            Commission by category
-          </Link>
-          <Link to="/admin" className={link}>
-            Marketplace admin
-          </Link>
-        </nav>
-      </div>
-    </footer>
   )
 }
 
@@ -245,16 +217,22 @@ export function Feedback() {
 
 export default function Layout() {
   const support = useRef(null)
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
+  const [profileOpen, setProfileOpen] = useState(false)
   return (
     <div className="market flex min-h-dvh flex-col pb-24 md:pb-0">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3">
         Skip to content
       </a>
-      <Header onSupport={() => support.current.showModal()} />
+      <TopBar onSupport={() => support.current.showModal()} />
+      <Header onProfile={() => setProfileOpen(true)} />
+      {pathname !== '/reels' && <CategoryNav key={pathname} />}
+      {profileOpen && <LoginDialog onClose={() => setProfileOpen(false)} onSuccess={() => { setProfileOpen(false); navigate(pathname === '/coins' ? '/coins' : '/profile') }} />}
       <main id="main" className="flex-1">
-        <Outlet />
+        <Outlet context={{ support: () => support.current.showModal(), login: () => setProfileOpen(true) }} />
       </main>
-      <Footer />
+      <Footer support={() => support.current.showModal()} />
       <TabBar />
       <Support dialog={support} />
     </div>

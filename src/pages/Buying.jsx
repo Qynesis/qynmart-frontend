@@ -1,9 +1,11 @@
+import OrderReviews from '../components/OrderReviews'
+import { coinQuote, ownsOrder, canReturn, rewards } from '../lib/rewards'
 import Select from '../components/Select'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Photo } from '../components/Photo'
 import { ProductGrid } from '../components/Products'
-import { Button, Choice, Empty, Field, Row, Status, Steps } from '../components/ui'
+import { Button, Choice, Tick, Empty, Field, Row, Status, Steps } from '../components/ui'
 import { arrival, dayTime, PHONE, plural, taka } from '../lib/format'
 import { DISTRICTS } from '../lib/seed'
 import { bagSummary, deliveryDays, onSale, placeOrder, productOf, setDistrict, storeOf, updateOrder, useShop } from '../lib/shop'
@@ -26,10 +28,22 @@ const PAYMENTS = [
 export function CheckoutPage() {
   const s = useShop()
   const navigate = useNavigate()
-  const [form, setForm] = useState({ name: s.user?.name ?? '', phone: s.user?.phone ?? '', address: '' })
+  const addresses = s.profile?.addresses ?? []
+  const [draft, setForm] = useState(() => addresses.find(a => a.district === s.district) ?? {
+    name: s.profile?.name ?? s.user?.name ?? '', phone: s.profile ? '' : s.user?.phone ?? '', address: '',
+  })
+  // A district change must never reuse a saved street from a different district.
+  const form = addresses.includes(draft) && draft.district !== s.district
+    ? addresses.find(a => a.district === s.district) ?? { name: draft.name, phone: draft.phone, address: '' }
+    : draft
   const [payment, setPayment] = useState('cod')
   const [errors, setErrors] = useState({})
   const {lines, parcels, delivery, subtotal, total} = bagSummary(s)
+  const [apply, setApply] = useState(false)
+  const balance = rewards(s).balance
+  const limit = parcels.reduce((sum, parcel) => sum + coinQuote(s, parcel.lines, balance).coins, 0)
+  const redeemable = Math.min(limit, balance)
+  const discount = apply ? redeemable : 0
   const set = (k) => (e) => {
     setForm({ ...form, [k]: e.target.value })
     setErrors({ ...errors, [k]: undefined })
@@ -46,7 +60,7 @@ export function CheckoutPage() {
     setErrors(wrong)
     const first = Object.keys(wrong)[0]
     if (first) return e.currentTarget.elements[first].focus()
-    const numbers = placeOrder({ name: form.name.trim(), phone: form.phone.trim(), district: s.district, address: form.address.trim() }, payment)
+    const numbers = placeOrder({ name: form.name.trim(), phone: form.phone.trim(), district: s.district, address: form.address.trim() }, payment, discount)
     navigate(`/orders/${numbers[0]}?placed=${numbers.length}`, { replace: true })
   }
   return (
@@ -56,6 +70,22 @@ export function CheckoutPage() {
         <div className="max-w-2xl space-y-10">
           <section>
             <h2 className="font-semibold mb-4 text-2xl">Where should it go?</h2>
+            {addresses.length > 0 && (
+              <div className="mb-5 grid gap-2">
+                {addresses.map((entry, i) => (
+                  <button type="button" key={i} aria-pressed={form === entry}
+                    className="rounded-md border border-transparent bg-white px-4 py-3 text-left wrap-anywhere aria-pressed:border-leaf aria-pressed:text-leaf"
+                    onClick={() => {
+                      setDistrict(entry.district)
+                      setForm(entry)
+                      setErrors({})
+                    }}>
+                    <strong>{entry.district}{i === 0 && ' · Default'}</strong>
+                    <span className="block text-sm">{entry.address} · {entry.name}</span>
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Name" error={errors.name}>{(f) => <input {...f} name="name" autoComplete="name" value={form.name} onChange={set('name')} />}</Field>
               <Field label="Mobile number" error={errors.phone} hint="The courier calls this number.">{(f) => <input {...f} name="phone" type="tel" inputMode="numeric" autoComplete="tel-national" value={form.phone} onChange={set('phone')} />}</Field>
@@ -80,10 +110,12 @@ export function CheckoutPage() {
               <p className="mt-1 text-base">Arrives {arrival(deliveryDays(s.district))}</p>
             </div>
           ))}
+          {redeemable > 0 && <Tick checked={apply} onChange={setApply}>Use {redeemable} QynCoins</Tick>}
           <dl className="mt-3 space-y-2">
             <Row label="Products">{taka(subtotal)}</Row>
             <Row label={`Delivery, ${plural(parcels.length, 'parcel')}`}>{taka(delivery)}</Row>
-            <Row label="You pay" strong>{taka(total)}</Row>
+            {discount > 0 && <Row label="QynCoins">{taka(-discount)}</Row>}
+            <Row label="You pay" strong>{taka(total - discount)}</Row>
           </dl>
           <Button type="submit" size="lg" className="mt-5 w-full">Place order</Button>
         </aside>
@@ -119,9 +151,9 @@ export function OrdersPage() {
             <li key={o.no}>
               <Link to={`/orders/${o.no}`} className="group flex flex-wrap items-center gap-x-5 gap-y-2 py-4">
                 <Thumb item={o.lines[0]} />
-                <span className="min-w-40 flex-1"><span className="block font-semibold group-hover:underline">{o.lines[0].title}{o.lines.length > 1 && ` and ${o.lines.length - 1} more`}</span><span className="block text-base text-soft">{o.no}, {storeOf(s, o.store).name}</span></span>
+                <span className="min-w-40 flex-1"><span className="block font-semibold group-hover:underline">{o.lines[0].title}{o.lines.length > 1 && ` and ${o.lines.length - 1} more`}</span><span className="block text-base text-soft">{o.no}, {storeOf(s, o.store)?.name ?? o.formerSeller ?? 'Former seller'}</span></span>
                 <Status tone={BUYER[o.status][0]}>{BUYER[o.status][1]}</Status>
-                <span className="figures w-24 text-right font-semibold">{taka(o.total + o.delivery)}</span>
+                <span className="figures w-24 text-right font-semibold">{taka(o.total + o.delivery - (o.coins || 0))}</span>
               </Link>
             </li>
           ))}
@@ -147,9 +179,9 @@ export function OrderPage() {
   const placed = new URLSearchParams(window.location.search).get('placed')
   const order = s.orders.find((o) => o.no === no)
   if (!order) return <div className="page"><Empty title="No order with this number" action={<Button to="/orders">Your orders</Button>} /></div>
-  const store = storeOf(s, order.store)
+  const store = storeOf(s, order.store) ?? { name: order.formerSeller ?? 'Former seller' }
   const at = FLOW.indexOf(order.status)
-  const returnable = order.status === 'delivered' && order.mine
+  const returnable = canReturn(order)
   return (
     <div className="page py-8">
       {placed && (
@@ -172,15 +204,16 @@ export function OrderPage() {
       </div>
       <div className="mt-10 grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <ul className="divide-y divide-line border-y border-line">
-          {order.lines.map((l) => <li key={l.productId + l.size} className="flex items-center gap-4 py-4"><Thumb item={l} /><span className="flex-1"><Link to={`/p/${l.productId}`} className="font-semibold hover:underline">{l.title}</Link><span className="block text-base text-soft">{[`${l.qty} ×`, taka(l.price), l.size && `size ${l.size}`].filter(Boolean).join(' ')}</span></span><span className="figures font-semibold">{taka(l.qty * l.price)}</span></li>)}
+          {order.lines.map((l) => <li key={l.productId + l.size} className="flex items-center gap-4 py-4"><Thumb item={l} /><span className="flex-1">{productOf(s, l.productId) ? <Link to={`/p/${l.productId}`} className="font-semibold hover:underline">{l.title}</Link> : <strong>{l.title}</strong>}<span className="block text-base text-soft">{[`${l.qty} ×`, taka(l.price), l.size && `size ${l.size}`].filter(Boolean).join(' ')}</span></span><span className="figures font-semibold">{taka(l.qty * l.price)}</span></li>)}
         </ul>
         <aside className="space-y-5 rounded-lg bg-mist p-5">
-          <dl className="space-y-2"><Row label="Products">{taka(order.total)}</Row><Row label="Delivery">{taka(order.delivery)}</Row><Row label={order.payment === 'cod' ? 'Pay on delivery' : 'Total'} strong>{taka(order.total + order.delivery)}</Row></dl>
+          <dl className="space-y-2"><Row label="Products">{taka(order.total)}</Row><Row label="Delivery">{taka(order.delivery)}</Row>{order.coins > 0 && <Row label="QynCoins">{taka(-order.coins)}</Row>}<Row label={order.payment === 'cod' ? 'Pay on delivery' : 'Total'} strong>{taka(order.total + order.delivery - (order.coins || 0))}</Row></dl>
           <address className="not-italic"><p className="font-semibold">{order.customer.name}</p><p>{order.customer.phone}</p><p>{order.customer.address}, {order.customer.district}</p></address>
           {order.mine && (order.status === 'new' || order.status === 'accepted') && <Button look="danger" className="w-full" onClick={() => updateOrder(no, { status: 'cancelled', reason: 'you cancelled it' })}>Cancel order</Button>}
           {returnable && <Button look="plain" className="w-full" onClick={() => updateOrder(no, { status: 'return_requested' })}>Ask to return it</Button>}
         </aside>
       </div>
+      {ownsOrder(s, order) && order.status === 'delivered' && <OrderReviews order={order} />}
     </div>
   )
 }
@@ -190,7 +223,7 @@ export function SavedPage() {
   const products = onSale(s).filter((p) => s.saved.includes(p.id))
   return (
     <div className="page py-8">
-      {products.length ? <><Title>Saved</Title><ProductGrid products={products} className="mt-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5" /></> : <Empty title="Nothing saved yet" text="Press the heart on a product to keep it here." action={<Button to="/">Look around</Button>} />}
+      {products.length ? <><Title>Saved</Title><ProductGrid savedOptions products={products} className="mt-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5" /></> : <Empty title="Nothing saved yet" text="Press the heart on a product to keep it here." action={<Button to="/">Look around</Button>} />}
     </div>
   )
 }

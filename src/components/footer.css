@@ -1,0 +1,179 @@
+.market-footer {
+  margin-top: 64px;
+  background: radial-gradient(ellipse at 0 110%, #19482f, transparent 54%), #0a251a;
+  color: #d3e1d8;
+  font-size: 14px;
+}
+.footer-main {
+  display: grid;
+  grid-template-columns: 1.55fr .85fr 1.08fr 1fr minmax(228px, 1.14fr);
+  gap: clamp(18px, 2.4vw, 44px);
+  padding-block: 54px 40px;
+}
+.footer-main h2 {
+  color: white;
+  font-size: 17px;
+  font-weight: 650;
+  margin-bottom: 13px;
+}
+.footer-main nav {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+}
+.footer-main nav :is(a,button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 35px;
+  text-align: left;
+}
+.footer-main nav :is(a,button):hover, .footer-contact :is(button,a):hover { color: #c3ec91 }
+.market-footer :focus-visible { outline-color: var(--color-sage) }
+.footer-identity .brand {
+  color: white;
+  font-size: 39px;
+  gap: .3em;
+}
+.footer-identity .brand-mark {
+  color: inherit;
+  --mark-accent: #62dfae;
+}
+.footer-socials img, .footer-apps img {
+  filter: brightness(0) invert(1);
+  border-radius: 0;
+}
+
+.footer-identity p { margin: 12px 0 24px; max-width: 32ch; line-height: 1.65 }
+.footer-identity h2 { font-size: 15px }
+.footer-apps, .footer-socials {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.footer-apps :is(a,button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  background: #071a13;
+  border: 1px solid #ffffff3d;
+  border-radius: 13px;
+  color: white;
+  text-align: left;
+  padding: 8px 12px;
+  font-weight: 650;
+  font-size: 15px;
+  line-height: 1.15;
+}
+.footer-apps small {
+  display: block;
+  font-size: 10px;
+  font-weight: 450;
+  margin-bottom: 2px;
+}
+.footer-apps :is(a,button):hover { border-color: var(--color-sage) }
+.footer-socials :is(a,button), .footer-bottom button {
+  width: 39px;
+  height: 39px;
+  border-radius: 50%;
+  background: #ffffff12;
+  display: grid;
+  place-items: center;
+  transition: background .16s, translate .16s;
+}
+.footer-bottom button:hover { background: #ffffff30 }
+.footer-socials :is(a,button):hover, .footer-bottom button:hover {
+  translate: 0 -2px;
+}
+.footer-socials img { width: 20px; height: 20px }
+.footer-socials [aria-label="Facebook"] { background: #0866ff }
+.footer-socials [aria-label="WhatsApp"] { background: #25d366 }
+.footer-socials [aria-label="Instagram"] {
+  background: radial-gradient(circle at 25% 110%, #ffdc80 8%, #fcaf45 22%, #f56040 40%, #e1306c 58%, #833ab4 85%, #405de6);
+}
+.footer-socials [aria-label="YouTube"] { background: #ff0033 }
+.footer-socials [aria-label="TikTok"] { background: #000 }
+.footer-socials [aria-label="TikTok"] img {
+  filter: brightness(0) invert(1) drop-shadow(-1px -1px #25f4ee) drop-shadow(1px 1px #fe2c55);
+}
+.footer-contact {
+  display: grid;
+  gap: 12px;
+  margin-top: 24px;
+  border-top: 1px solid #ffffff26;
+  padding-top: 20px;
+}
+.footer-contact > * { display: flex; align-items: center; gap: 10px; overflow-wrap: anywhere }
+.footer-contact svg { color: #bfdf99; flex: none }
+.footer-contact button { font-size: 17px; font-weight: 650; color: white }
+.footer-bottom {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  border-top: 1px solid #ffffff26;
+  padding: 24px 0 32px;
+}
+.footer-bottom small { margin-right: auto; font-size: 13px }
+.footer-bottom button { flex: none; color: white }
+.policy-page {
+  display: grid;
+  grid-template-columns: minmax(230px, 1fr) 3fr;
+  gap: 24px;
+  align-items: start;
+  padding-block: 28px;
+}
+.policy-page nav, .policy-page article {
+  background: white;
+  border-radius: 26px;
+  padding: 20px;
+}
+.policy-page nav { position: sticky; top: 112px }
+.policy-page nav h2 { margin: 4px 12px 16px }
+.policy-page nav a, .policy-page button {
+  min-height: 46px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 18px;
+  font-weight: 550;
+  font-size: 15px;
+}
+.policy-page nav a { justify-content: space-between }
+.policy-page nav svg { flex: none }
+.policy-page nav a:hover { background: var(--color-mist) }
+.policy-page nav a[aria-current], .policy-page button { background: var(--color-pine); color: white }
+.policy-page article { padding: clamp(22px, 4vw, 52px) }
+.policy-page article > span { color: var(--color-leaf); font-weight: 600; font-size: 14px }
+.policy-page h1 { font-size: clamp(30px, 3.4vw, 48px); line-height: 1.1; margin: 10px 0 26px; font-weight: 700 }
+.policy-page h2 { font-size: 20px; font-weight: 650 }
+.policy-page section { border-top: 1px solid var(--color-line); padding-block: 20px }
+.policy-page p { max-width: 72ch; margin-top: 8px; line-height: 1.7; color: #424c46 }
+.policy-page article a { color: var(--color-leaf); text-decoration: underline }
+@media (width < 80rem) {
+  .footer-main { grid-template-columns: 1.4fr 1fr 1fr 1fr }
+  .footer-connect { grid-column: 1 / -1; display: flex; align-items: center; gap: 20px; flex-wrap: wrap }
+  .footer-connect h2 { margin: 0 }
+  .footer-contact { margin: 0; padding: 0; border: 0; display: flex; gap: 20px; flex-wrap: wrap }
+}
+@media (width >= 48rem) and (width < 100rem) {
+  .footer-bottom { padding-right: 74px }
+}
+@media (width < 60rem) {
+  .footer-main { grid-template-columns: repeat(3, 1fr) }
+  .footer-identity { grid-column: 1 / -1 }
+  .footer-identity p { max-width: none }
+}
+@media (width < 48rem) {
+  .market:has(.market-footer):not(:has(.reel-page)) { padding-bottom: 0 }
+  .market-footer { margin-top: 40px; padding-bottom: calc(86px + env(safe-area-inset-bottom)) }
+  .footer-main { padding: 34px 0 24px; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px 14px }
+  .footer-identity .brand { font-size: 34px }
+  .footer-main nav :is(a,button) { min-height: 42px }
+  .footer-main nav:last-of-type { grid-column: 1/-1; display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px }
+  .footer-main nav:last-of-type h2 { grid-column: 1/-1 }
+  .footer-connect { display: grid; gap: 14px }
+  .footer-contact { gap: 12px; flex-direction: column }
+  .footer-bottom { padding-bottom: 14px }
+  .policy-page { grid-template-columns: 1fr; padding-block: 8px }
+  .policy-page nav { position: static; order: 2 }
+}

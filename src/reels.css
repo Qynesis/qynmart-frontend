@@ -130,22 +130,6 @@
   color: white;
 }
 @media (width<48rem) {
-  .site-head .orders-link {
-    padding: 0;
-  }
-  @media (width<460px) {
-    .site-head nav .shop-entry span {
-      display: none;
-    }
-  }
-  @media (width<390px) {
-    .site-head > div {
-      column-gap: 4px;
-    }
-    .site-head .brand {
-      width: min(140px, calc(100% - 184px));
-    }
-  }
   .site-head .bag-link {
     margin: 0;
   }

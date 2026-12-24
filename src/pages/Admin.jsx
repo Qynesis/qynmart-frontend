@@ -1,10 +1,12 @@
 import { useState } from 'react'
+import Select from '../components/Select'
+import { budgetRemaining } from '../lib/rewards'
 import { Photo } from '../components/Photo'
 import { Logo } from '../components/Layout'
 import { Button, controlClass, Field, inputClass } from '../components/ui'
 import { number, taka } from '../lib/format'
 import { CATEGORIES, TOPS } from '../lib/seed'
-import { categoryOf, reviewBanner, setPrices, setProductStatus, setRate, startOver, storeOf, useShop } from '../lib/shop'
+import { categoryOf, reviewBanner, setCoinBudget, setPrices, setProductStatus, setRate, startOver, storeOf, useShop } from '../lib/shop'
 
 /** What QynMart's own team does: commission per category, the price of paid places, and what needs a look */
 export default function Admin() {
@@ -49,6 +51,7 @@ export default function Admin() {
         </div>
       </section>
 
+      <CoinBudget shop={s} />
       <section className="mt-8 max-w-xl">
         <h2 className="font-semibold text-3xl">Price of paid places, per day</h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -73,5 +76,39 @@ function Review({ item, title, note, needsReason, onYes, onNo }) {
         <form className="flex w-full gap-2 sm:w-auto" onSubmit={(e) => { e.preventDefault(); onNo(reason) }}><input autoFocus required aria-label="What has to change" placeholder="What has to change" value={reason} onChange={(e) => setReason(e.target.value)} className={inputClass} /><Button type="submit" look="danger">Refuse</Button></form>
       )}
     </li>
+  )
+}
+
+function CoinBudget({ shop }) {
+  const [store, setStore] = useState(shop.stores[0].id)
+  const categories = CATEGORIES.filter(c => shop.products.some(p => p.store === store && p.categoryId === c.id))
+  const [selected, setSelected] = useState('')
+  const category = categories.find(c => c.id === selected)?.id ?? categories[0]?.id
+  const key = store + '/' + category
+  const left = budgetRemaining(shop, store, category)
+  return (
+    <section className="mt-10 rounded-lg bg-mist p-6">
+      <h2 className="text-2xl font-semibold">QynCoins promotion budget</h2>
+      <p className="my-3 text-soft">Set a total redemption budget per shop and category. Enter zero to pause or leave blank for no extra cap.</p>
+      <div className="grid gap-4 md:grid-cols-3">
+        <Field label="Shop">{f => <Select {...f} value={store} onChange={e => setStore(e.target.value)}>
+          {shop.stores.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+        </Select>}</Field>
+        {category && <>
+          <Field label="Product category">{f => <Select {...f} value={category} onChange={e => setSelected(e.target.value)}>
+            {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </Select>}</Field>
+          <Field label="Budget in taka" hint={Number.isFinite(left) ? taka(left) + ' remaining' : 'No extra cap'}>{f =>
+            <input {...f} key={key} type="number" min="0" step="1" defaultValue={shop.coinBudgets[key] ?? ''}
+              onBlur={e => {
+                const el = e.target
+                if (el.validity.valid) setCoinBudget(key, el.value === '' ? null : Number(el.value))
+                else el.value = shop.coinBudgets[key] ?? ''
+              }} />}
+          </Field>
+        </>}
+        {!category && <p>No products in this shop yet.</p>}
+      </div>
+    </section>
   )
 }

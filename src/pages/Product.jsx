@@ -2,10 +2,11 @@ import Select from '../components/Select'
 import { HandCoins, ShoppingBag, Store, ChevronRight, RotateCcw, ShieldCheck, Truck } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import ProductReviews from '../components/ProductReviews'
 import Gallery from '../components/Gallery'
 import { PriceLabel, ProductRow } from '../components/Products'
 import { Button, controlClass, Quantity, Stars } from '../components/ui'
-import { arrival, day, plural, slugOf, taka } from '../lib/format'
+import { arrival, plural, slugOf, taka } from '../lib/format'
 import { DISTRICTS, REVIEWS } from '../lib/seed'
 import {
   addToCart,
@@ -48,6 +49,11 @@ function Details({ product }) {
   const [asked, setAsked] = useState(false)
   const [added, setAdded] = useState(false)
   const district = s.district
+  const verified = s.orders.flatMap(o => o.reviews || []).filter(r => r.productId === product.id)
+  const ratingCount = product.reviews + verified.length
+  const rating = ratingCount
+    ? (product.rating * product.reviews + verified.reduce((total, r) => total + r.stars, 0)) / ratingCount
+    : 0
   const actions = useRef(null)
   const [sticky, setSticky] = useState(false)
   useEffect(() => {
@@ -105,7 +111,7 @@ function Details({ product }) {
           </Link>
           <h1 className="mt-2 text-[26px] leading-tight font-semibold md:text-4xl">{product.title}</h1>
           <div className="mt-2 mb-4 flex items-center gap-3 text-sm text-soft">
-            <Stars rating={product.rating} count={product.reviews} />
+            {ratingCount ? <a href="#reviews" className="hover:underline"><Stars rating={rating} count={ratingCount} /></a> : <Stars rating={0} />}
             {product.sold > 0 && (
               <span className="border-l border-line pl-3">{plural(product.sold, 'sold', 'sold')}</span>
             )}
@@ -229,22 +235,8 @@ function Details({ product }) {
         </div>
       </div>
 
-      {product.reviews > 0 && (
-        <section className="mt-16 max-w-3xl">
-          <Heading title="From people who bought it" />
-          <ul className="divide-y divide-line border-y border-line">
-            {REVIEWS.map((r) => (
-              <li key={r.name} className="py-4">
-                <div className="flex items-center gap-3">
-                  <span className="font-semibold">{r.name}</span>
-                  <Stars rating={r.stars} />
-                  <span className="text-base text-soft">{day(new Date(r.at))}</span>
-                </div>
-                <p className="mt-1">{r.text}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
+      {ratingCount > 0 && (
+        <ProductReviews rating={rating} count={ratingCount} reviews={[...verified, ...(product.reviews ? REVIEWS : [])]} />
       )}
       {similar.length > 0 && (
         <section className="mt-16">

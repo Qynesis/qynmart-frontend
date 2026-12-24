@@ -1,0 +1,14 @@
+import { Link } from 'react-router'
+
+export default function Logo() {
+  return (
+    <Link to="/" className="brand" aria-label="QynMart home">
+      <svg className="brand-mark" viewBox="250 250 752 752" fill="currentColor" aria-hidden="true">
+        <path d="M996 726H892V534C892 460 834 400 761 400H486C411 400 351 461 351 536V692C351 766 412 826 486 826H703L788 926H472C354 926 257 824 257 700L256 531C256 406 360 305 486 305H764C890 305 993 405 994 528Z" />
+        <path d="M630 707L760 712L989 948H838Z" />
+        <path fill="var(--mark-accent, #059669)" d="M385 733C387 629 437 485 546 485C611 485 634 527 646 584C680 527 719 494 765 494C827 494 863 544 856 615L838 772L770 706C764 700 774 648 777 616C783 553 718 564 677 639C665 660 656 672 638 671C616 670 605 651 600 629C591 589 580 570 553 570C500 570 482 665 479 735Q477 761 455 761H414Q385 761 385 733Z" />
+      </svg>
+      QynMart
+    </Link>
+  )
+}

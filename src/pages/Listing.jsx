@@ -1,11 +1,11 @@
 import Select from '../components/Select'
 import { SlidersHorizontal, X } from 'lucide-react'
 import { useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router'
-import { Photo } from '../components/Photo'
+import { useParams, useSearchParams } from 'react-router'
+import CategoryBrowser from '../components/CategoryBrowser'
 import { ProductGrid } from '../components/Products'
 import { Button, controlClass, Empty, inputClass, Panel, Stars, Tick } from '../components/ui'
-import { plural, slugOf, taka } from '../lib/format'
+import { plural, taka } from '../lib/format'
 import { CATEGORIES, TOPS } from '../lib/seed'
 import { search, storeOf, useShop } from '../lib/shop'
 import NotFound from './NotFound'
@@ -276,36 +276,9 @@ export function StorePage() {
 
 export function CategoriesPage() {
   return (
-    <div className="page py-8">
-      <h1 className="font-semibold text-2xl md:text-4xl">All categories</h1>
-      <div className="mt-8 grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-        {TOPS.map((top) => (
-          <section key={top.slug} className="flex gap-5">
-            <span className="w-24 shrink-0">
-              <Photo photos={top.photos} className="aspect-4/5 w-full" />
-            </span>
-            <div>
-              <h2 className="font-semibold text-2xl">
-                <Link to={`/c/${top.slug}`} className="hover:underline">
-                  {top.name}
-                </Link>
-              </h2>
-              <ul className="mt-1">
-                {CATEGORIES.filter((c) => slugOf(c.top) === top.slug).map((c) => (
-                  <li key={c.id}>
-                    <Link
-                      to={`/c/${top.slug}?cat=${c.id}`}
-                      className="inline-flex min-h-11 items-center text-soft hover:text-leaf hover:underline"
-                    >
-                      {c.name}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </section>
-        ))}
-      </div>
+    <div className="page py-5">
+      <h1 className="mb-5 text-2xl font-semibold md:text-4xl">All categories</h1>
+      <CategoryBrowser />
     </div>
   )
 }

@@ -2,7 +2,7 @@
 
 /**
  * The same categories and ids QynPOS publishes to. `commissionBp`: QynMart's share in basis points (1000 = 10%), low
- * where margins are thin (phones, groceries), higher in fashion. Starting points: the admin page changes them.
+ * where margins are thin (phones), higher in fashion. Starting points: the admin page changes them.
  */
 export const CATEGORIES = [
   { id: 'men-tshirts', top: 'Men', name: 'T-shirts', commissionBp: 1000 },
@@ -24,11 +24,13 @@ export const CATEGORIES = [
   { id: 'hardware', top: 'Home', name: 'Tools & hardware', commissionBp: 600 },
   { id: 'beauty', top: 'Beauty', name: 'Skin & hair care', commissionBp: 800, needsApproval: true },
   { id: 'health', top: 'Beauty', name: 'Health & wellness', commissionBp: 500, needsApproval: true },
-  { id: 'grocery', top: 'Grocery', name: 'Packaged food', commissionBp: 300 },
   { id: 'kids-clothing', top: 'Kids', name: 'Clothing', commissionBp: 900 },
   { id: 'toys', top: 'Kids', name: 'Toys & baby', commissionBp: 800 },
   { id: 'books', top: 'Books & sport', name: 'Books & stationery', commissionBp: 500 },
   { id: 'sports', top: 'Books & sport', name: 'Sports & outdoor', commissionBp: 800 },
+  { id: 'ebooks', top: 'Digital Product', name: 'E-books', commissionBp: 500 },
+  { id: 'templates', top: 'Digital Product', name: 'Design templates', commissionBp: 500 },
+  { id: 'software', top: 'Digital Product', name: 'Software', commissionBp: 500 },
 ]
 export const PAYMENT_FEE_BP = 200
 
@@ -39,9 +41,9 @@ export const TOPS = [
   { slug: 'electronics', name: 'Electronics', photos: ['/products/electronics.webp'] },
   { slug: 'home', name: 'Home', photos: ['/products/home.webp'] },
   { slug: 'beauty', name: 'Beauty', photos: ['/products/beauty.webp'] },
-  { slug: 'grocery', name: 'Grocery', photos: ['/products/grocery.webp'] },
   { slug: 'kids', name: 'Kids', photos: ['/products/kids.webp'] },
   { slug: 'books-sport', name: 'Books & sport', photos: ['/products/books-sport.webp'] },
+  { slug: 'digital-product', name: 'Digital Product', photos: [] },
 ]
 
 /** `qynpos`: the shop runs QynPOS, so its stock is the counted stock of the shop itself */
@@ -52,7 +54,6 @@ export const STORES = [
   { id: 'current', name: 'Current Electronics', area: 'Agrabad, Chattogram', since: 2015, rating: 4.5, qynpos: true, color: '#3d4a78', about: 'Phones, audio and appliances with a service desk in the shop.' },
   { id: 'ghorer', name: 'Ghorer Jinish', area: 'Zindabazar, Sylhet', since: 2016, rating: 4.6, qynpos: false, color: '#d98c2b', about: 'Useful things for kitchens and living rooms.' },
   { id: 'rupali', name: 'Rupali Care', area: 'Khulna Sadar', since: 2020, rating: 4.4, qynpos: false, color: '#c98a6b', about: 'Skin and hair care with batch numbers and dates on every page.' },
-  { id: 'haor', name: 'Haor Grocers', area: 'Kishoreganj', since: 2013, rating: 4.8, qynpos: true, color: '#2f8a4e', about: 'Rice, tea and pantry staples packed at our own mill shop.' },
   { id: 'kolom', name: 'Kolom Khata', area: 'Nilkhet, Dhaka', since: 1998, rating: 4.8, qynpos: false, color: '#2f6f8f', about: 'Books, notebooks and games from a Nilkhet corner shop.' },
 ]
 
@@ -88,8 +89,6 @@ export const PRODUCTS = [
   p('p22', 'ghorer', 'hardware', 'Home tool box, 32 pieces', 1890, { rating: 4.4, reviews: 45, sold: 170, stock: 10, text: 'Hammer, screwdrivers, pliers, tape and the small parts you always look for.' }),
   p('p23', 'rupali', 'beauty', 'Vitamin C serum, 30 ml', 780, { rating: 4.3, reviews: 309, sold: 1750, stock: 52, returnDays: 0, text: 'For morning use under sunscreen. Expiry date is printed on the box and shown on your order.' }),
   p('p24', 'rupali', 'beauty', 'Hydrating serum, 50 ml', 420, { regular: 520, rating: 4.2, reviews: 176, sold: 890, stock: 47, returnDays: 0, text: 'Light texture for oily skin. No added perfume.' }),
-  p('p25', 'haor', 'grocery', 'Chinigura rice, 5 kg', 890, { rating: 4.9, reviews: 431, sold: 3120, stock: 85, returnDays: 3, text: 'Small-grain aromatic rice from this season, milled at our own shop.' }),
-  p('p26', 'haor', 'grocery', 'Sylhet black tea, 400 g', 360, { rating: 4.8, reviews: 287, sold: 2240, stock: 96, returnDays: 3, text: 'Strong leaf for milk tea, packed in a tin that closes tight.' }),
   p('p27', 'kolom', 'books', 'Classic Bangla stories collection', 950, { regular: 1200, rating: 4.9, reviews: 152, sold: 560, stock: 19, text: 'A selection of hardbacks. Large type on cream paper.' }),
   p('p28', 'kolom', 'toys', 'Wooden stacking rainbow', 690, { rating: 4.7, reviews: 94, sold: 380, stock: 24, text: 'Solid wood, water-based paint, no small parts. From 18 months.' }),
   p('p29', 'kolom', 'sports', 'Red leather cricket ball', 1450, { rating: 4.5, reviews: 67, sold: 210, stock: 12, text: 'Stitched seam for practice and match play.' }),
@@ -104,13 +103,28 @@ export const BOOSTED = [['p12', 5], ['p09', 3], ['p20', 6], ['p01', 2]]
 export const BANNERS = [
   { id: 'b1', store: 'taant', title: 'Eid sarees, straight from the loom', text: 'Handloom from Tangail, from ৳2,650', to: '/s/taant', photos: ['/products/banner-1.webp'] },
   { id: 'b2', store: 'current', title: 'Forty hours of music on one charge', text: 'Wireless headphones, now ৳3,200', to: '/p/p12', photos: ['/products/banner-2.webp'] },
-  { id: 'b3', store: 'haor', title: 'New season chinigura rice', text: 'Milled this month, 5 kg for ৳890', to: '/p/p25', photos: ['/products/banner-3.webp'] },
 ]
 
 export const REVIEWS = [
-  { name: 'Nusrat', stars: 5, text: 'Exactly what the picture showed. Came in two days.', at: '2026-12-16' },
-  { name: 'Tanvir', stars: 4, text: 'Good quality for the price. The box was a little dented.', at: '2026-12-09' },
-  { name: 'Farhana', stars: 5, text: 'Asked the shop a question first and they answered the same evening.', at: '2026-12-01' },
+  { name: 'Nusrat', stars: 5, text: 'Exactly what the picture showed. Came in two days.', at: '2026-12-16',
+    replies: [
+      { name: 'Rafi', text: 'Was that delivery inside Dhaka?' },
+      { name: 'Nusrat', text: 'Yes, it arrived in Mirpur on the second afternoon.' },
+      { name: 'Shop', seller: true, text: 'Thanks for sharing, Nusrat. You can check the delivery estimate for your district on this page.' },
+    ],
+  },
+  { name: 'Tanvir', stars: 4, text: 'Good quality for the price. The box was a little dented.', at: '2026-12-09',
+    replies: [
+      { name: 'Shop', seller: true, text: 'Sorry about the box, Tanvir. Was the item inside okay?' },
+      { name: 'Tanvir', text: 'Yes, just the outer box. The item itself was fine.' },
+    ],
+  },
+  { name: 'Farhana', stars: 5, text: 'Asked the shop a question first and they answered the same evening.', at: '2026-12-01',
+    replies: [{ name: 'Shop', seller: true, text: 'Glad we could help, Farhana!' }],
+  },
+  { name: 'Ayesha', stars: 4, text: 'The packaging was neat and the courier called before arriving.', at: '2026-11-28' },
+  { name: 'Imran', stars: 5, text: 'My second order from this shop. Both arrived as described.', at: '2026-11-20' },
+  { name: 'Samia', stars: 4, text: 'Delivery took an extra day, but I’m happy with my purchase.', at: '2026-11-14' },
 ]
 
 export const DISTRICTS = ['Dhaka', 'Chattogram', 'Sylhet', 'Khulna', 'Rajshahi', 'Barishal', 'Rangpur', 'Mymensingh', 'Cumilla', 'Gazipur', 'Narayanganj', 'Tangail', 'Bogura', "Cox's Bazar", 'Jashore']

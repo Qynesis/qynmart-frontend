@@ -2,6 +2,7 @@
  * Everything the screens read and change, kept in this browser. When QynMart's backend exists, the functions below are
  * the ones to point at it; the screens don't know where the data lives.
  */
+import { rewards, coinQuote, ownsOrder, canReturn } from './rewards'
 import { useSyncExternalStore } from 'react'
 import { BANNERS, BOOSTED, CATEGORIES, PAYMENT_FEE_BP, PRODUCTS, STORES } from './seed'
 
@@ -18,16 +19,21 @@ const orderFrom = (no, store, productId, size, qty, status, days, customer) => {
   }
 }
 
+const newCode = () => 'QM' + Array.from(crypto.getRandomValues(new Uint8Array(5)), n => n.toString(16).padStart(2, '0')).join('').toUpperCase()
+
 const initial = () => ({
   products: PRODUCTS,
   stores: STORES,
   cart: [],
   reels: [],
   reelActivity: {},
+  coinBudgets: {},
   district: 'Dhaka',
   recent: [],
   saved: [],
   user: null,
+  profiles: [],
+  profile: null,
   /** The shop this person sells with */
   sellerStore: null,
   orders: [
@@ -47,13 +53,36 @@ const initial = () => ({
 const read = () => {
   try {
     const kept = JSON.parse(localStorage.getItem(KEY))
-    return kept ? { ...initial(), ...kept } : initial()
+    if (!kept) return initial()
+    const defaults = initial()
+    const shop = { ...defaults, ...kept, rates: { ...defaults.rates, ...kept.rates } }
+    // Retire the old category without losing receipts or unrelated cart items.
+    const retired = new Set(shop.products.filter(p => p.categoryId === 'grocery').map(p => p.id))
+    if (retired.size || shop.stores.some(store => store.id === 'haor')) {
+      shop.products = shop.products.filter(p => !retired.has(p.id))
+      shop.orders = shop.orders.map(order => order.store === 'haor' ? { ...order, formerSeller: 'Haor Grocers' } : order)
+      shop.stores = shop.stores.filter(store => store.id !== 'haor')
+      if (shop.sellerStore === 'haor') shop.sellerStore = null
+      shop.banners = shop.banners.filter(b => b.store !== 'haor' && !retired.has(b.to?.split('/').pop()))
+      shop.saved = shop.saved.filter(id => !retired.has(id))
+      for (const key of ['cart', 'boosts', 'reels']) {
+        shop[key] = shop[key].filter(item => !retired.has(item.productId))
+      }
+      delete shop.rates.grocery
+    }
+    return shop
   } catch {
     return initial()
   }
 }
 
 let state = read()
+if (state.profiles.some(p => !p.code)) {
+  const profiles = state.profiles.map(p => p.code ? p : { ...p, code: newCode() })
+  const profile = profiles.find(p => p.email === state.profile?.email && p.provider === state.profile?.provider)
+  state = { ...state, profiles, profile: profile ?? null }
+  try { localStorage.setItem(KEY, JSON.stringify(state)) } catch { /* Changes remain local to this tab. */ }
+}
 const listeners = new Set()
 const set = (patch) => {
   state = { ...state, ...patch }
@@ -71,6 +100,23 @@ const subscribe = (listener) => {
 export const useShop = () => useSyncExternalStore(subscribe, () => state)
 
 // ─── Reading ───────────────────────────────────
+
+export const ADDRESS_LIMIT = 3
+
+// The first address is the default. Keep it when Google refreshes profile details.
+export function selectProfile(details) {
+  const matches = p => p.email === details.email && p.provider === details.provider
+  const profile = { ...state.profiles.find(matches), ...details }
+  profile.code ??= newCode()
+  const profiles = state.profiles.filter(p => !matches(p))
+  set({ profile, profiles: [...profiles, profile], district: profile.addresses?.[0]?.district ?? state.district })
+}
+
+export function updateAddresses(addresses) {
+  if (!state.profile || addresses.length > ADDRESS_LIMIT) return
+  selectProfile({ ...state.profile, addresses })
+}
+export const signOut = () => set({ profile: null, user: null })
 
 export const storeOf = (s, id) => s.stores.find((x) => x.id === id)
 export const categoryOf = (id) => CATEGORIES.find((c) => c.id === id)
@@ -157,16 +203,21 @@ export const setQty = (line, qty) =>
 export const toggleSaved = (id) => set({ saved: state.saved.includes(id) ? state.saved.filter((x) => x !== id) : [...state.saved, id] })
 
 /** One order per shop: each packs and sends its own parcel */
-export function placeOrder(customer, payment) {
+export function placeOrder(customer, payment, requestedCoins = 0) {
+  let remaining = Math.min(rewards(state).balance, Math.max(0, Math.floor(requestedCoins)))
   const lines = cartLines(state)
   const stores = [...new Set(lines.map((l) => l.product.store))]
   const base = 204_200 + state.orders.length * 13
   const placed = stores.map((store, n) => {
     const mine = lines.filter((l) => l.product.store === store)
+    const total = mine.reduce((sum, l) => sum + l.product.price * l.qty, 0)
+    const { coins, coinAllocation } = coinQuote(state, mine, remaining)
+    remaining -= coins
     return {
       no: `QM-${base + n}`, store, status: 'new', placedAt: Date.now(), payment, mine: true, customer, delivery: deliveryFee(customer.district),
       lines: mine.map(({ product, size, qty }) => ({ productId: product.id, title: product.title, size, qty, price: product.price })),
-      total: mine.reduce((sum, l) => sum + l.product.price * l.qty, 0),
+      total, coins, coinAllocation, member: state.profile?.code,
+      returnDays: Math.max(...mine.map(l => l.product.returnDays ?? 7)),
     }
   })
   set({
@@ -181,8 +232,20 @@ export function placeOrder(customer, payment) {
   return placed.map((o) => o.no)
 }
 
+export function submitReview(no, review) {
+  const order = state.orders.find(o => o.no === no)
+  if (!order || !ownsOrder(state, order) || order.status !== 'delivered' ||
+      !order.lines.some(l => l.productId === review.productId) ||
+      order.reviews?.some(r => r.productId === review.productId)) return
+  updateOrder(no, { reviews: [...(order.reviews || []), { ...review, at: Date.now(), name: state.profile.name }] })
+}
+
 export function updateOrder(no, patch) {
   const order = state.orders.find((o) => o.no === no)
+  if (patch.status === 'return_requested' && !canReturn(order)) return
+  if (patch.status === 'delivered' && !order.deliveredAt) {
+    patch = { ...patch, deliveredAt: Date.now(), returnDays: order.returnDays ?? 7 }
+  }
   const back = patch.status === 'cancelled' && order.status !== 'cancelled'
   set({
     orders: state.orders.map((o) => (o.no === no ? { ...o, ...patch } : o)),
@@ -241,6 +304,9 @@ export function bookBanner(banner, days, method) {
 
 // ─── Running the marketplace ───────────────────
 
+export function setCoinBudget(key, limit) {
+  set({ coinBudgets: { ...state.coinBudgets, [key]: limit } })
+}
 export const setRate = (categoryId, bp) => set({ rates: { ...state.rates, [categoryId]: bp } })
 export const setPrices = (prices) => set({ prices: { ...state.prices, ...prices } })
 export const reviewBanner = (id, ok) => set({ banners: state.banners.map((b) => (b.id === id ? { ...b, status: ok ? 'live' : 'refused' } : b)) })
